@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>SentinelX | Security Dashboard</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body>
+
+<div class="app-layout">
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+
+        <div class="brand">
+            <div class="brand-icon">S</div>
+
+            <div class="brand-name">
+                SENTINEL<span>X</span>
+            </div>
+        </div>
+
+        <div class="nav-label">MAIN MENU</div>
+
+        <a href="/" class="nav-link active">
+            <span class="nav-icon">▦</span>
+            <span class="nav-text">Overview</span>
+        </a>
+
+        <a href="/agents" class="nav-link">
+            <span class="nav-icon">▣</span>
+            <span class="nav-text">Endpoints</span>
+        </a>
+
+        <div class="nav-label">MONITORING</div>
+
+        <a href="/usb" class="nav-link">
+            <span class="nav-icon">▤</span>
+            <span class="nav-text">USB Monitoring</span>
+        </a>
+
+        <a href="/files" class="nav-link">
+            <span class="nav-icon">▧</span>
+            <span class="nav-text">File Activity</span>
+        </a>
+
+        <a href="/processes" class="nav-link">
+            <span class="nav-icon">◈</span>
+            <span class="nav-text">Process Monitoring</span>
+        </a>
+
+        <a href="/system" class="nav-link">
+            <span class="nav-icon">▥</span>
+            <span class="nav-text">System Monitoring</span>
+        </a>
+
+        <div class="nav-label">SECURITY</div>
+
+        <a href="/alerts" class="nav-link">
+            <span class="nav-icon">⚠</span>
+            <span class="nav-text">Security Alerts</span>
+        </a>
+
+        <a href="/logs" class="nav-link">
+            <span class="nav-icon">☷</span>
+            <span class="nav-text">Log Management</span>
+        </a>
+
+    </aside>
+
+
+    <!-- MAIN CONTENT -->
+    <main class="main-content">
+
+        <header class="topbar">
+
+            <div>
+                <h1 class="page-title">Security Overview</h1>
+
+                <p class="page-subtitle">
+                    Centralized endpoint security monitoring
+                </p>
+            </div>
+
+            <div class="status-badge">
+                <span class="status-dot"></span>
+                SYSTEM ACTIVE
+            </div>
+
+        </header>
+
+
+        <!-- ENDPOINT STATISTICS -->
+        <h2 class="section-heading">Endpoint Overview</h2>
+
+        <section class="stats-grid">
+
+            <div class="stat-card">
+                <div class="stat-label">Total Endpoints</div>
+                <div class="stat-value blue" id="totalEndpoints">--</div>
+                <div class="stat-note">Registered computers</div>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-label">Online Endpoints</div>
+                <div class="stat-value green" id="onlineEndpoints">--</div>
+                <div class="stat-note">Currently connected</div>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-label">Offline Endpoints</div>
+                <div class="stat-value red" id="offlineEndpoints">--</div>
+                <div class="stat-note">Currently disconnected</div>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-label">Security Alerts</div>
+                <div class="stat-value orange" id="totalAlerts">--</div>
+                <div class="stat-note">Recorded alerts</div>
+            </div>
+
+        </section>
+
+
+        <!-- EVENT STATISTICS -->
+        <h2 class="section-heading">Security Activity</h2>
+
+        <section class="stats-grid">
+
+            <div class="stat-card">
+                <div class="stat-label">USB Events</div>
+                <div class="stat-value blue" id="usbEvents">--</div>
+                <div class="stat-note">USB activity records</div>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-label">File Events</div>
+                <div class="stat-value purple" id="fileEvents">--</div>
+                <div class="stat-note">File activity records</div>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-label">Process Events</div>
+                <div class="stat-value orange" id="processEvents">--</div>
+                <div class="stat-note">Process activity records</div>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-label">High Severity Alerts</div>
+                <div class="stat-value red" id="highAlerts">--</div>
+                <div class="stat-note">High priority alerts</div>
+            </div>
+
+        </section>
+
+
+        <!-- SYSTEM METRICS -->
+        <h2 class="section-heading">System Monitoring</h2>
+
+        <section class="panel">
+
+            <div class="panel-header">
+                <h3 class="panel-title">Latest System Metrics</h3>
+
+                <span class="panel-action">
+                    Live endpoint information
+                </span>
+            </div>
+
+            <div style="overflow-x:auto;">
+
+                <table class="data-table">
+
+                    <thead>
+                        <tr>
+                            <th>Computer</th>
+                            <th>CPU Usage</th>
+                            <th>RAM Usage</th>
+                            <th>Disk Usage</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="systemMetricsTable">
+
+                        <tr>
+                            <td colspan="4" class="loading">
+                                Loading system metrics...
+                            </td>
+                        </tr>
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </section>
+
+
+        <!-- RECENT ACTIVITY -->
+        <h2 class="section-heading">Recent Security Activity</h2>
+
+        <section class="content-grid">
+
+            <div class="panel">
+
+                <div class="panel-header">
+                    <h3 class="panel-title">Recent USB Events</h3>
+                    <a href="/usb" class="panel-action">View all</a>
+                </div>
+
+                <div style="overflow-x:auto;">
+
+                    <table class="data-table">
+
+                        <thead>
+                            <tr>
+                                <th>Computer</th>
+                                <th>Device</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+
+                        <tbody id="recentUsbTable">
+
+                            <tr>
+                                <td colspan="3" class="loading">
+                                    Loading...
+                                </td>
+                            </tr>
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            </div>
+
+
+            <div class="panel">
+
+                <div class="panel-header">
+                    <h3 class="panel-title">Recent Security Alerts</h3>
+                    <a href="/alerts" class="panel-action">View all</a>
+                </div>
+
+                <div id="recentAlerts">
+
+                    <div class="loading">
+                        Loading alerts...
+                    </div>
+
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <p class="page-subtitle" style="text-align:center; margin-top:35px;">
+            SENTINELX SECURITY MONITORING SYSTEM
+        </p>
+
+    </main>
+
+</div>
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+</body>
+</html>
+

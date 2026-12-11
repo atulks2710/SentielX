@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Security Alerts | SentinelX</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+
+    <style>
+        /* Page layout */
+        .sidebar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 250px;
+            height: 100vh;
+            background: #0f172a;
+            border-right: 1px solid #263449;
+            padding: 25px 15px;
+            box-sizing: border-box;
+            overflow-y: auto;
+            z-index: 100;
+        }
+
+        .sidebar h2 {
+            color: #38bdf8;
+            font-size: 25px;
+            margin: 0 0 5px;
+        }
+
+        .sidebar p {
+            color: #94a3b8;
+            margin-bottom: 30px;
+            font-size: 13px;
+        }
+
+        .sidebar nav {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .sidebar nav a {
+            display: block;
+            padding: 13px 15px;
+            border-radius: 10px;
+            color: #94a3b8;
+            text-decoration: none;
+            font-size: 15px;
+            transition: 0.2s;
+        }
+
+        .sidebar nav a:hover,
+        .sidebar nav a.active {
+            background: #1e344c;
+            color: #38bdf8;
+        }
+
+        .main-content {
+            margin-left: 250px;
+            padding: 35px;
+            min-height: 100vh;
+            box-sizing: border-box;
+        }
+
+        /* Header */
+        .topbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 20px;
+            margin-bottom: 35px;
+        }
+
+        .topbar h1 {
+            font-size: 30px;
+            margin: 0 0 8px;
+            color: #f1f5f9;
+        }
+
+        .topbar p {
+            color: #94a3b8;
+            margin: 0;
+        }
+
+        .monitoring-badge {
+            background: rgba(34, 197, 94, 0.12);
+            color: #22c55e;
+            padding: 11px 18px;
+            border-radius: 25px;
+            font-size: 12px;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        /* Statistics */
+        .section-title {
+            color: #f1f5f9;
+            font-size: 19px;
+            margin-bottom: 18px;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(5, minmax(0, 1fr));
+            gap: 18px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: #151f32;
+            border: 1px solid #29384d;
+            border-radius: 16px;
+            padding: 22px;
+            min-width: 0;
+        }
+
+        .stat-card h3 {
+            color: #94a3b8;
+            font-size: 14px;
+            font-weight: 500;
+            margin: 0 0 14px;
+        }
+
+        .stat-card h2 {
+            color: #38bdf8;
+            font-size: 30px;
+            margin: 0;
+        }
+
+        .stat-card.critical h2 {
+            color: #ef4444;
+        }
+
+        .stat-card.high h2 {
+            color: #f97316;
+        }
+
+        .stat-card.medium h2 {
+            color: #eab308;
+        }
+
+        .stat-card.low h2 {
+            color: #22c55e;
+        }
+
+        /* Incident panel */
+        .panel {
+            background: #151f32;
+            border: 1px solid #29384d;
+            border-radius: 16px;
+            padding: 25px;
+            margin-bottom: 20px;
+        }
+
+        .panel-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        .panel-header h2 {
+            color: #f1f5f9;
+            font-size: 20px;
+            margin: 0 0 7px;
+        }
+
+        .panel-header p {
+            color: #94a3b8;
+            font-size: 14px;
+            margin: 0;
+        }
+
+        /* Buttons and filters */
+        .filter-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 22px;
+        }
+
+        .filter-container input,
+        .filter-container select {
+            background: #0f172a;
+            border: 1px solid #334155;
+            color: #e2e8f0;
+            padding: 11px 14px;
+            border-radius: 8px;
+            font-size: 14px;
+            outline: none;
+        }
+
+        .filter-container input {
+            min-width: 220px;
+        }
+
+        .filter-container input:focus,
+        .filter-container select:focus {
+            border-color: #38bdf8;
+        }
+
+        button {
+            background: #0284c7;
+            border: none;
+            color: white;
+            padding: 11px 18px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            transition: 0.2s;
+        }
+
+        button:hover {
+            background: #0369a1;
+        }
+
+        .refresh-btn {
+            background: #1e344c;
+            color: #38bdf8;
+        }
+
+        .refresh-btn:hover {
+            background: #294563;
+        }
+
+        /* Table */
+        .table-container {
+            width: 100%;
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 700px;
+        }
+
+        thead {
+            background: #111c2e;
+        }
+
+        th {
+            color: #94a3b8;
+            text-align: left;
+            padding: 15px;
+            font-size: 13px;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        td {
+            color: #cbd5e1;
+            padding: 16px 15px;
+            border-bottom: 1px solid #29384d;
+            font-size: 13px;
+        }
+
+        tbody tr:hover {
+            background: rgba(56, 189, 248, 0.04);
+        }
+
+        .severity-badge {
+            display: inline-block;
+            padding: 6px 11px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 700;
+        }
+
+        .severity-critical {
+            background: rgba(239, 68, 68, 0.15);
+            color: #ef4444;
+        }
+
+        .severity-high {
+            background: rgba(249, 115, 22, 0.15);
+            color: #f97316;
+        }
+
+        .severity-medium {
+            background: rgba(234, 179, 8, 0.15);
+            color: #eab308;
+        }
+
+        .severity-low {
+            background: rgba(34, 197, 94, 0.15);
+            color: #22c55e;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 35px !important;
+            color: #94a3b8;
+        }
+
+        .last-updated {
+            color: #64748b;
+            font-size: 12px;
+            text-align: right;
+        }
+
+        /* Responsive */
+        @media (max-width: 1200px) {
+            .stats-grid {
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+            }
+        }
+
+        @media (max-width: 850px) {
+            .sidebar {
+                width: 200px;
+            }
+
+            .main-content {
+                margin-left: 200px;
+                padding: 22px;
+            }
+
+            .stats-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
+        @media (max-width: 600px) {
+            .sidebar {
+                position: relative;
+                width: 100%;
+                height: auto;
+            }
+
+            .main-content {
+                margin-left: 0;
+                padding: 18px;
+            }
+
+            .topbar {
+                align-items: flex-start;
+                flex-direction: column;
+            }
+
+            .stats-grid {
+                grid-template-columns: 1fr 1fr;
+                gap: 10px;
+            }
+
+            .stat-card {
+                padding: 16px;
+            }
+
+            .panel {
+                padding: 16px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="sidebar">
+
+    <h2>SentinelX</h2>
+    <p>Security Operations</p>
+
+    <nav>
+        <a href="/">▦ &nbsp; Overview</a>
+        <a href="/agents">▣ &nbsp; Endpoints</a>
+        <a href="/usb">▤ &nbsp; USB Monitoring</a>
+        <a href="/files">▧ &nbsp; File Activity</a>
+        <a href="/processes">◇ &nbsp; Process Monitoring</a>
+        <a href="/system">▥ &nbsp; System Monitoring</a>
+        <a href="/alerts" class="active">⚠ &nbsp; Security Alerts</a>
+        <a href="/logs">☷ &nbsp; Log Management</a>
+    </nav>
+
+</div>
+
+<div class="main-content">
+
+    <div class="topbar">
+        <div>
+            <h1>Security Alerts</h1>
+            <p>Monitor suspicious activities and security incidents.</p>
+        </div>
+
+        <span class="monitoring-badge">● &nbsp; THREAT MONITORING</span>
+    </div>
+
+    <h3 class="section-title">Security Overview</h3>
+
+    <div class="stats-grid">
+
+        <div class="stat-card">
+            <h3>Total Alerts</h3>
+            <h2 id="totalAlerts">0</h2>
+        </div>
+
+        <div class="stat-card critical">
+            <h3>Critical</h3>
+            <h2 id="criticalAlerts">0</h2>
+        </div>
+
+        <div class="stat-card high">
+            <h3>High</h3>
+            <h2 id="highAlerts">0</h2>
+        </div>
+
+        <div class="stat-card medium">
+            <h3>Medium</h3>
+            <h2 id="mediumAlerts">0</h2>
+        </div>
+
+        <div class="stat-card low">
+            <h3>Low</h3>
+            <h2 id="lowAlerts">0</h2>
+        </div>
+
+    </div>
+
+    <div class="panel">
+
+        <div class="panel-header">
+            <div>
+                <h2>Security Incident History</h2>
+                <p>Recently detected security events</p>
+            </div>
+
+            <button class="refresh-btn" onclick="loadAlerts()">
+                ↻ Refresh
+            </button>
+        </div>
+
+        <div class="filter-container">
+
+            <input
+                type="text"
+                id="alertComputerFilter"
+                placeholder="Search computer name">
+
+            <select id="alertSeverityFilter">
+                <option value="">All Severities</option>
+                <option value="CRITICAL">Critical</option>
+                <option value="HIGH">High</option>
+                <option value="MEDIUM">Medium</option>
+                <option value="LOW">Low</option>
+            </select>
+
+            <button onclick="loadAlerts()">Apply Filters</button>
+
+        </div>
+
+        <div class="table-container">
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Computer</th>
+                        <th>Alert Type</th>
+                        <th>Description</th>
+                        <th>Severity</th>
+                        <th>Time</th>
+                    </tr>
+                </thead>
+
+                <tbody id="alertsTable">
+                    <tr>
+                        <td colspan="5" class="empty-state">
+                            Loading security alerts...
+                        </td>
+                    </tr>
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+    <p class="last-updated" id="alertLastUpdated">
+        Waiting for data...
+    </p>
+
+</div>
+
+<script>
+async function loadAlerts() {
+
+    const table = document.getElementById("alertsTable");
+
+    const computer =
+        document.getElementById("alertComputerFilter").value.trim();
+
+    const severity =
+        document.getElementById("alertSeverityFilter").value;
+
+    let url = "/api/alerts/?limit=200";
+
+    if (computer) {
+        url += "&computer=" + encodeURIComponent(computer);
+    }
+
+    if (severity) {
+        url += "&severity=" + encodeURIComponent(severity);
+    }
+
+    try {
+
+        const [alertsResponse, summaryResponse] = await Promise.all([
+            fetch(url),
+            fetch("/api/alerts/summary")
+        ]);
+
+        const alertsResult = await alertsResponse.json();
+        const summaryResult = await summaryResponse.json();
+
+        if (!alertsResponse.ok || !summaryResponse.ok ||
+            !alertsResult.success || !summaryResult.success) {
+            throw new Error("Unable to retrieve alerts");
+        }
+
+        const summary = summaryResult.summary;
+
+        document.getElementById("totalAlerts").textContent =
+            summary.total ?? 0;
+
+        document.getElementById("criticalAlerts").textContent =
+            summary.CRITICAL ?? 0;
+
+        document.getElementById("highAlerts").textContent =
+            summary.HIGH ?? 0;
+
+        document.getElementById("mediumAlerts").textContent =
+            summary.MEDIUM ?? 0;
+
+        document.getElementById("lowAlerts").textContent =
+            summary.LOW ?? 0;
+
+        table.innerHTML = "";
+
+        if (!alertsResult.data || alertsResult.data.length === 0) {
+
+            table.innerHTML = `
+                <tr>
+                    <td colspan="5" class="empty-state">
+                        ✓ No security alerts found.
+                    </td>
+                </tr>
+            `;
+
+        } else {
+
+            alertsResult.data.forEach(alert => {
+
+                const row = document.createElement("tr");
+
+                const values = [
+                    alert.pc_name,
+                    alert.alert_type || alert.type || alert.event,
+                    alert.description || alert.message,
+                    alert.severity,
+                    alert.time
+                ];
+
+                values.forEach((value, index) => {
+
+                    const cell = document.createElement("td");
+
+                    if (index === 3) {
+
+                        const badge = document.createElement("span");
+                        const level = String(value || "UNKNOWN").toUpperCase();
+
+                        badge.textContent = level;
+                        badge.className = "severity-badge severity-" +
+                            level.toLowerCase();
+
+                        cell.appendChild(badge);
+
+                    } else {
+
+                        cell.textContent = value ?? "N/A";
+
+                    }
+
+                    row.appendChild(cell);
+
+                });
+
+                table.appendChild(row);
+
+            });
+
+        }
+
+        document.getElementById("alertLastUpdated").textContent =
+            "Last updated: " + new Date().toLocaleTimeString();
+
+    } catch (error) {
+
+        console.error("Security Alerts Error:", error);
+
+        table.innerHTML = `
+            <tr>
+                <td colspan="5" class="empty-state">
+                    Unable to load security alerts.
+                </td>
+            </tr>
+        `;
+
+    }
+}
+
+loadAlerts();
+setInterval(loadAlerts, 10000);
+</script>
+
+</body>
+</html>

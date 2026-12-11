@@ -1,0 +1,548 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>System Monitoring | SentinelX</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #0b1120;
+            color: #e2e8f0;
+            font-family: 'Inter', sans-serif;
+        }
+
+        .sidebar {
+            width: 250px;
+            height: 100vh;
+            position: fixed;
+            top: 0;
+            left: 0;
+            padding: 28px 20px;
+            background: #0f172a;
+            border-right: 1px solid #1e293b;
+            z-index: 100;
+        }
+
+        .sidebar h2 {
+            color: #38bdf8;
+            font-size: 25px;
+            margin-bottom: 5px;
+        }
+
+        .sidebar p {
+            color: #64748b;
+            font-size: 12px;
+            margin-bottom: 35px;
+        }
+
+        .sidebar nav a {
+            display: block;
+            color: #94a3b8;
+            text-decoration: none;
+            padding: 13px 15px;
+            margin-bottom: 7px;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: 0.2s;
+        }
+
+        .sidebar nav a:hover,
+        .sidebar nav a.active {
+            background: #172b45;
+            color: #38bdf8;
+        }
+
+        .main-content {
+            margin-left: 250px;
+            padding: 35px;
+            min-height: 100vh;
+        }
+
+        .topbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .topbar h1 {
+            font-size: 27px;
+            margin-bottom: 8px;
+            color: #f8fafc;
+        }
+
+        .topbar p {
+            color: #94a3b8;
+            font-size: 14px;
+        }
+
+        .live-badge {
+            background: rgba(34, 197, 94, 0.12);
+            color: #4ade80;
+            border: 1px solid rgba(34, 197, 94, 0.25);
+            padding: 9px 15px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 1px;
+            white-space: nowrap;
+        }
+
+        .live-dot {
+            display: inline-block;
+            width: 7px;
+            height: 7px;
+            background: #4ade80;
+            border-radius: 50%;
+            margin-right: 7px;
+        }
+
+        .panel {
+            background: #151f32;
+            border: 1px solid #263449;
+            border-radius: 12px;
+            padding: 25px;
+        }
+
+        .panel-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 23px;
+        }
+
+        .panel-header h2 {
+            color: #f8fafc;
+            font-size: 18px;
+            margin-bottom: 7px;
+        }
+
+        .panel-header p {
+            color: #64748b;
+            font-size: 13px;
+        }
+
+        button {
+            background: #0284c7;
+            color: white;
+            border: none;
+            border-radius: 7px;
+            padding: 10px 17px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 600;
+            transition: 0.2s;
+        }
+
+        button:hover {
+            background: #0369a1;
+        }
+
+        .table-container {
+            width: 100%;
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 950px;
+        }
+
+        thead {
+            background: #0f172a;
+        }
+
+        th {
+            color: #94a3b8;
+            text-align: left;
+            padding: 15px 13px;
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            white-space: nowrap;
+        }
+
+        td {
+            color: #cbd5e1;
+            padding: 15px 13px;
+            border-bottom: 1px solid #263449;
+            font-size: 13px;
+            white-space: nowrap;
+        }
+
+        tbody tr:hover {
+            background: rgba(56, 189, 248, 0.04);
+        }
+
+        .computer-name {
+            color: #38bdf8;
+            font-weight: 600;
+        }
+
+        .usage-cell {
+            min-width: 115px;
+        }
+
+        .usage-value {
+            display: block;
+            margin-bottom: 7px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .usage-bar {
+            width: 85px;
+            height: 6px;
+            background: #334155;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .usage-fill {
+            height: 100%;
+            border-radius: 10px;
+            background: #38bdf8;
+            transition: width 0.3s ease;
+        }
+
+        .usage-fill.warning {
+            background: #f59e0b;
+        }
+
+        .usage-fill.danger {
+            background: #ef4444;
+        }
+
+        .health-badge {
+            display: inline-block;
+            padding: 5px 9px;
+            border-radius: 20px;
+            font-size: 10px;
+            font-weight: 700;
+        }
+
+        .health-good {
+            background: rgba(34, 197, 94, 0.12);
+            color: #4ade80;
+        }
+
+        .health-warning {
+            background: rgba(245, 158, 11, 0.12);
+            color: #fbbf24;
+        }
+
+        .health-danger {
+            background: rgba(239, 68, 68, 0.12);
+            color: #f87171;
+        }
+
+        .empty-state {
+            text-align: center;
+            color: #64748b;
+            padding: 35px !important;
+        }
+
+        .last-updated {
+            color: #64748b;
+            font-size: 12px;
+            text-align: right;
+            margin-top: 15px;
+        }
+
+        @media (max-width: 900px) {
+            .sidebar {
+                width: 210px;
+            }
+
+            .main-content {
+                margin-left: 210px;
+                padding: 25px;
+            }
+        }
+
+        @media (max-width: 650px) {
+            .sidebar {
+                position: relative;
+                width: 100%;
+                height: auto;
+            }
+
+            .sidebar nav {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 5px;
+            }
+
+            .sidebar nav a {
+                margin: 0;
+            }
+
+            .main-content {
+                margin-left: 0;
+                padding: 20px;
+            }
+
+            .topbar,
+            .panel-header {
+                align-items: flex-start;
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="sidebar">
+    <h2>SentinelX</h2>
+    <p>Security Operations</p>
+
+    <nav>
+        <a href="/">Overview</a>
+        <a href="/agents">Endpoints</a>
+        <a href="/usb">USB Monitoring</a>
+        <a href="/files">File Activity</a>
+        <a href="/processes">Process Monitoring</a>
+        <a href="/system" class="active">System Monitoring</a>
+        <a href="/alerts">Security Alerts</a>
+        <a href="/logs">Log Management</a>
+    </nav>
+</div>
+
+<div class="main-content">
+
+    <div class="topbar">
+        <div>
+            <h1>System Monitoring</h1>
+            <p>Monitor endpoint performance and resource utilization.</p>
+        </div>
+
+        <span class="live-badge">
+            <span class="live-dot"></span>LIVE MONITORING
+        </span>
+    </div>
+
+    <div class="panel">
+
+        <div class="panel-header">
+            <div>
+                <h2>Endpoint System Health</h2>
+                <p>Latest heartbeat information from monitored computers</p>
+            </div>
+
+            <button onclick="loadSystemData()">↻ Refresh</button>
+        </div>
+
+        <div class="table-container">
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Computer</th>
+                        <th>IP Address</th>
+                        <th>Operating System</th>
+                        <th>CPU Usage</th>
+                        <th>RAM Usage</th>
+                        <th>Total RAM</th>
+                        <th>Disk Usage</th>
+                        <th>Health</th>
+                        <th>Last Updated</th>
+                    </tr>
+                </thead>
+
+                <tbody id="systemTable">
+                    <tr>
+                        <td colspan="9" class="empty-state">
+                            Loading system information...
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+
+        </div>
+
+    </div>
+
+    <p class="last-updated" id="systemLastUpdated">
+        Waiting for data...
+    </p>
+
+</div>
+
+<script>
+function createUsageCell(value) {
+
+    const cell = document.createElement("td");
+    cell.className = "usage-cell";
+
+    const number = Number(value);
+
+    if (!Number.isFinite(number)) {
+        cell.textContent = "N/A";
+        return cell;
+    }
+
+    const percentage = Math.max(0, Math.min(100, number));
+
+    const label = document.createElement("span");
+    label.className = "usage-value";
+    label.textContent = number.toFixed(1) + "%";
+
+    const bar = document.createElement("div");
+    bar.className = "usage-bar";
+
+    const fill = document.createElement("div");
+    fill.className = "usage-fill";
+    fill.style.width = percentage + "%";
+
+    if (number >= 85) {
+        fill.classList.add("danger");
+    } else if (number >= 70) {
+        fill.classList.add("warning");
+    }
+
+    bar.appendChild(fill);
+    cell.appendChild(label);
+    cell.appendChild(bar);
+
+    return cell;
+}
+
+async function loadSystemData() {
+
+    const table = document.getElementById("systemTable");
+
+    try {
+
+        const response = await fetch("/api/system/latest");
+
+        if (!response.ok) {
+            throw new Error("Server returned an unsuccessful response");
+        }
+
+        const result = await response.json();
+
+        if (!result.success) {
+            throw new Error("Unable to retrieve system information");
+        }
+
+        table.innerHTML = "";
+
+        const systems = result.data || [];
+
+        if (systems.length === 0) {
+
+            table.innerHTML = `
+                <tr>
+                    <td colspan="9" class="empty-state">
+                        No system information available.
+                    </td>
+                </tr>
+            `;
+
+        } else {
+
+            systems.forEach(system => {
+
+                const row = document.createElement("tr");
+
+                const computer = document.createElement("td");
+                computer.className = "computer-name";
+                computer.textContent = system.pc_name ?? "N/A";
+                row.appendChild(computer);
+
+                const ip = document.createElement("td");
+                ip.textContent = system.ip_address ?? "N/A";
+                row.appendChild(ip);
+
+                const os = document.createElement("td");
+                os.textContent = system.os ?? "N/A";
+                row.appendChild(os);
+
+                row.appendChild(createUsageCell(system.cpu_usage));
+                row.appendChild(createUsageCell(system.memory_usage));
+
+                const ram = document.createElement("td");
+                ram.textContent = system.memory_total_gb != null
+                    ? system.memory_total_gb + " GB"
+                    : "N/A";
+                row.appendChild(ram);
+
+                row.appendChild(createUsageCell(system.disk_usage));
+
+                const cpu = Number(system.cpu_usage);
+                const memory = Number(system.memory_usage);
+                const disk = Number(system.disk_usage);
+
+                const validValues = [cpu, memory, disk]
+                    .filter(value => Number.isFinite(value));
+
+                const maximum = validValues.length
+                    ? Math.max(...validValues)
+                    : 0;
+
+                const healthCell = document.createElement("td");
+                const badge = document.createElement("span");
+                badge.className = "health-badge";
+
+                if (maximum >= 85) {
+                    badge.classList.add("health-danger");
+                    badge.textContent = "HIGH USAGE";
+                } else if (maximum >= 70) {
+                    badge.classList.add("health-warning");
+                    badge.textContent = "WARNING";
+                } else {
+                    badge.classList.add("health-good");
+                    badge.textContent = "HEALTHY";
+                }
+
+                healthCell.appendChild(badge);
+                row.appendChild(healthCell);
+
+                const time = document.createElement("td");
+                time.textContent = system.time ?? "N/A";
+                row.appendChild(time);
+
+                table.appendChild(row);
+
+            });
+
+        }
+
+        document.getElementById("systemLastUpdated").textContent =
+            "Last updated: " + new Date().toLocaleTimeString();
+
+    } catch (error) {
+
+        console.error("System Monitoring Error:", error);
+
+        table.innerHTML = `
+            <tr>
+                <td colspan="9" class="empty-state">
+                    Unable to load system information. Check the server.
+                </td>
+            </tr>
+        `;
+
+    }
+}
+
+loadSystemData();
+setInterval(loadSystemData, 10000);
+</script>
+
+</body>
+</html>
+```

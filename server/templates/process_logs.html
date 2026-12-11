@@ -1,0 +1,1770 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Process Monitoring | SentinelX</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #0b1120;
+            color: #e2e8f0;
+            font-family: 'Inter', sans-serif;
+        }
+
+        .sidebar {
+            width: 250px;
+            height: 100vh;
+            position: fixed;
+            top: 0;
+            left: 0;
+            padding: 28px 20px;
+            background: #0f172a;
+            border-right: 1px solid #1e293b;
+            z-index: 100;
+        }
+
+        .sidebar h2 {
+            color: #38bdf8;
+            font-size: 25px;
+            margin-bottom: 5px;
+        }
+
+        .sidebar p {
+            color: #64748b;
+            font-size: 12px;
+            margin-bottom: 35px;
+        }
+
+        .sidebar nav a {
+            display: block;
+            color: #94a3b8;
+            text-decoration: none;
+            padding: 13px 15px;
+            margin-bottom: 7px;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: 0.2s;
+        }
+
+        .sidebar nav a:hover,
+        .sidebar nav a.active {
+            background: #172b45;
+            color: #38bdf8;
+        }
+
+        .main-content {
+            margin-left: 250px;
+            padding: 35px;
+            min-height: 100vh;
+        }
+
+        .topbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .topbar h1 {
+            font-size: 27px;
+            margin-bottom: 8px;
+            color: #f8fafc;
+        }
+
+        .topbar p {
+            color: #94a3b8;
+            font-size: 14px;
+        }
+
+        .live-badge {
+            background: rgba(34, 197, 94, 0.12);
+            color: #4ade80;
+            border: 1px solid rgba(34, 197, 94, 0.25);
+            padding: 9px 15px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 1px;
+            white-space: nowrap;
+        }
+
+        .live-dot {
+            display: inline-block;
+            width: 7px;
+            height: 7px;
+            background: #4ade80;
+            border-radius: 50%;
+            margin-right: 7px;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 20px;
+            margin-bottom: 28px;
+        }
+
+        .stat-card {
+            background: #151f32;
+            border: 1px solid #263449;
+            border-radius: 12px;
+            padding: 23px;
+        }
+
+        .stat-card h3 {
+            color: #94a3b8;
+            font-size: 13px;
+            font-weight: 500;
+            margin-bottom: 15px;
+        }
+
+        .stat-card h2 {
+            color: #f8fafc;
+            font-size: 30px;
+            margin: 0;
+        }
+
+        .stat-card.total {
+            border-left: 3px solid #38bdf8;
+        }
+
+        .stat-card.opened {
+            border-left: 3px solid #4ade80;
+        }
+
+        .stat-card.closed {
+            border-left: 3px solid #f59e0b;
+        }
+
+        .panel {
+            background: #151f32;
+            border: 1px solid #263449;
+            border-radius: 12px;
+            padding: 25px;
+        }
+
+        .panel-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 23px;
+        }
+
+        .panel-header h2 {
+            color: #f8fafc;
+            font-size: 18px;
+            margin-bottom: 7px;
+        }
+
+        .panel-header p {
+            color: #64748b;
+            font-size: 13px;
+        }
+
+        button {
+            background: #0284c7;
+            color: white;
+            border: none;
+            border-radius: 7px;
+            padding: 10px 15px;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 600;
+            transition: 0.2s;
+        }
+
+        button:hover {
+            filter: brightness(1.15);
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .refresh-btn {
+            background: #0284c7;
+        }
+
+        .delete-filtered-btn {
+            background: #b45309;
+        }
+
+        .delete-selected-btn {
+            background: #dc2626;
+        }
+
+        .clear-btn {
+            background: #334155;
+        }
+
+        .filter-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 18px;
+        }
+
+        .filter-container input,
+        .filter-container select {
+            background: #0b1120;
+            color: #e2e8f0;
+            border: 1px solid #334155;
+            border-radius: 7px;
+            padding: 11px 13px;
+            font-size: 13px;
+            outline: none;
+            min-width: 180px;
+        }
+
+        .filter-container input:focus,
+        .filter-container select:focus {
+            border-color: #38bdf8;
+        }
+
+        .search-input {
+            flex: 1;
+            min-width: 220px !important;
+        }
+
+        .delete-toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 12px;
+            padding: 15px;
+            margin-bottom: 20px;
+            background: #0f172a;
+            border: 1px solid #263449;
+            border-radius: 9px;
+        }
+
+        .selected-count {
+            color: #94a3b8;
+            font-size: 12px;
+            margin-right: auto;
+        }
+
+        .selected-count strong {
+            color: #38bdf8;
+        }
+
+        .table-container {
+            width: 100%;
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 1050px;
+        }
+
+        thead {
+            background: #0f172a;
+        }
+
+        th {
+            color: #94a3b8;
+            text-align: left;
+            padding: 15px 13px;
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            white-space: nowrap;
+        }
+
+        td {
+            color: #cbd5e1;
+            padding: 14px 13px;
+            border-bottom: 1px solid #263449;
+            font-size: 13px;
+            vertical-align: middle;
+        }
+
+        tbody tr:hover {
+            background: rgba(56, 189, 248, 0.04);
+        }
+
+        input[type="checkbox"] {
+            width: 16px;
+            height: 16px;
+            cursor: pointer;
+            accent-color: #0284c7;
+        }
+
+        .action-badge,
+        .category-badge {
+            display: inline-block;
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-size: 10px;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        .action-opened {
+            background: rgba(34, 197, 94, 0.12);
+            color: #4ade80;
+        }
+
+        .action-closed {
+            background: rgba(245, 158, 11, 0.12);
+            color: #fbbf24;
+        }
+
+        .category-user {
+            background: rgba(56, 189, 248, 0.12);
+            color: #38bdf8;
+        }
+
+        .category-system {
+            background: rgba(168, 85, 247, 0.12);
+            color: #c084fc;
+        }
+
+        .category-command {
+            background: rgba(239, 68, 68, 0.12);
+            color: #f87171;
+        }
+
+        .category-background {
+            background: rgba(148, 163, 184, 0.12);
+            color: #cbd5e1;
+        }
+
+        .category-unknown {
+            background: rgba(245, 158, 11, 0.12);
+            color: #fbbf24;
+        }
+
+        .process-name {
+            color: #f8fafc;
+            font-weight: 600;
+        }
+
+        .application-name {
+            color: #94a3b8;
+            font-size: 12px;
+        }
+
+        .details-button {
+            background: #1e293b;
+            border: 1px solid #334155;
+            padding: 7px 11px;
+            font-size: 11px;
+        }
+
+        .details-row {
+            display: none;
+            background: #0f172a;
+        }
+
+        .details-row.show {
+            display: table-row;
+        }
+
+        .details-content {
+            padding: 20px;
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 15px 25px;
+        }
+
+        .detail-item {
+            min-width: 0;
+        }
+
+        .detail-label {
+            display: block;
+            color: #64748b;
+            font-size: 10px;
+            text-transform: uppercase;
+            margin-bottom: 6px;
+            letter-spacing: 0.7px;
+        }
+
+        .detail-value {
+            display: block;
+            color: #cbd5e1;
+            font-size: 12px;
+            overflow-wrap: anywhere;
+            white-space: pre-wrap;
+        }
+
+        .hash-value {
+            color: #38bdf8;
+            font-family: monospace;
+            font-size: 11px;
+        }
+
+        .empty-state {
+            text-align: center;
+            color: #64748b;
+            padding: 30px !important;
+        }
+
+        .last-updated {
+            color: #64748b;
+            font-size: 12px;
+            text-align: right;
+            margin-top: 15px;
+        }
+
+        .filter-info {
+            color: #64748b;
+            font-size: 12px;
+            margin-bottom: 14px;
+        }
+
+        @media (max-width: 900px) {
+            .sidebar {
+                width: 210px;
+            }
+
+            .main-content {
+                margin-left: 210px;
+                padding: 25px;
+            }
+
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 650px) {
+            .sidebar {
+                position: relative;
+                width: 100%;
+                height: auto;
+            }
+
+            .sidebar nav {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 5px;
+            }
+
+            .sidebar nav a {
+                margin: 0;
+            }
+
+            .main-content {
+                margin-left: 0;
+                padding: 20px;
+            }
+
+            .topbar,
+            .panel-header {
+                align-items: flex-start;
+                flex-direction: column;
+            }
+
+            .filter-container input,
+            .filter-container select {
+                width: 100%;
+            }
+
+            .details-content {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="sidebar">
+    <h2>SentinelX</h2>
+    <p>Security Operations</p>
+
+    <nav>
+        <a href="/">Overview</a>
+        <a href="/agents">Endpoints</a>
+        <a href="/usb">USB Monitoring</a>
+        <a href="/files">File Activity</a>
+        <a href="/processes" class="active">Process Monitoring</a>
+        <a href="/system">System Monitoring</a>
+        <a href="/alerts">Security Alerts</a>
+        <a href="/logs">Log Management</a>
+    </nav>
+</div>
+
+
+<div class="main-content">
+
+    <div class="topbar">
+        <div>
+            <h1>Process Monitoring</h1>
+            <p>Monitor application and process activity across endpoints.</p>
+        </div>
+
+        <span class="live-badge">
+            <span class="live-dot"></span>
+            LIVE MONITORING
+        </span>
+    </div>
+
+
+    <!-- STATISTICS -->
+
+    <div class="stats-grid">
+
+        <div class="stat-card total">
+            <h3>Total Process Events</h3>
+            <h2 id="totalProcesses">0</h2>
+        </div>
+
+        <div class="stat-card opened">
+            <h3>Processes Opened</h3>
+            <h2 id="openedProcesses">0</h2>
+        </div>
+
+        <div class="stat-card closed">
+            <h3>Processes Closed</h3>
+            <h2 id="closedProcesses">0</h2>
+        </div>
+
+    </div>
+
+
+    <!-- PROCESS HISTORY -->
+
+    <div class="panel">
+
+        <div class="panel-header">
+
+            <div>
+                <h2>Process Event History</h2>
+                <p>Explore, filter, inspect and manage process records.</p>
+            </div>
+
+            <button class="refresh-btn"
+                    id="refreshButton"
+                    onclick="loadProcessData()">
+                ↻ Refresh
+            </button>
+
+        </div>
+
+
+        <!-- FILTERS -->
+
+        <div class="filter-container">
+
+            <input
+                type="text"
+                id="processSearchFilter"
+                class="search-input"
+                placeholder="Search process, application, computer, user or PID">
+
+            <select id="processComputerFilter">
+                <option value="">All Computers</option>
+            </select>
+
+            <select id="processCategoryFilter">
+                <option value="">All Categories</option>
+                <option value="USER_APPLICATION">User Applications</option>
+                <option value="SYSTEM_PROCESS">System Processes</option>
+                <option value="COMMAND_LINE_TOOL">Command-line Tools</option>
+                <option value="BACKGROUND_PROCESS">Background Processes</option>
+                <option value="UNKNOWN_PROCESS">Unknown Processes</option>
+            </select>
+
+            <select id="processActionFilter">
+                <option value="">All Actions</option>
+                <option value="OPENED">Opened</option>
+                <option value="CLOSED">Closed</option>
+            </select>
+
+            <button onclick="loadProcessData()">
+                Apply Filters
+            </button>
+
+            <button class="clear-btn" onclick="clearFilters()">
+                Clear Filters
+            </button>
+
+        </div>
+
+
+        <!-- DELETE TOOLBAR -->
+
+        <div class="delete-toolbar">
+
+            <span class="selected-count">
+                Selected records:
+                <strong id="selectedCount">0</strong>
+            </span>
+
+            <button
+                class="delete-selected-btn"
+                id="deleteSelectedButton"
+                onclick="deleteSelectedRecords()">
+
+                Delete Selected
+
+            </button>
+
+            <button
+                class="delete-filtered-btn"
+                id="deleteFilteredButton"
+                onclick="deleteFilteredRecords()">
+
+                Delete Filtered Records
+
+            </button>
+
+        </div>
+
+
+        <p class="filter-info" id="resultCount">
+            Loading process activity...
+        </p>
+
+
+        <!-- PROCESS TABLE -->
+
+        <div class="table-container">
+
+            <table>
+
+                <thead>
+
+                    <tr>
+
+                        <th>
+                            <input
+                                type="checkbox"
+                                id="selectAllProcesses"
+                                title="Select all displayed records"
+                                onchange="toggleAllProcesses(this)">
+                        </th>
+
+                        <th>Computer</th>
+                        <th>Process</th>
+                        <th>Category</th>
+                        <th>PID</th>
+                        <th>Parent PID</th>
+                        <th>User</th>
+                        <th>Action</th>
+                        <th>Time (IST)</th>
+                        <th>Details</th>
+
+                    </tr>
+
+                </thead>
+
+                <tbody id="processTable">
+
+                    <tr>
+                        <td colspan="10" class="empty-state">
+                            Loading process events...
+                        </td>
+                    </tr>
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+
+    <p class="last-updated" id="processLastUpdated">
+        Waiting for data...
+    </p>
+
+</div>
+
+
+<script>
+
+// ==========================================
+// GLOBAL VARIABLES
+// ==========================================
+
+let isLoadingProcesses = false;
+let isDeletingProcesses = false;
+
+
+// ==========================================
+// SAFE VALUE
+// ==========================================
+
+function safeValue(value) {
+
+    if (value === null || value === undefined || value === "") {
+        return "N/A";
+    }
+
+    return String(value);
+
+}
+
+
+// ==========================================
+// INDIAN TIME FORMAT
+// ==========================================
+
+function formatIndianTime(value) {
+
+    if (!value) return "N/A";
+
+    try {
+
+        let date;
+
+        if (
+            typeof value === "string" &&
+            !value.endsWith("Z") &&
+            !value.includes("+") &&
+            !value.includes("T")
+        ) {
+            date = new Date(value.replace(" ", "T") + "Z");
+        } else {
+            date = new Date(value);
+        }
+
+        if (isNaN(date.getTime())) {
+            return safeValue(value);
+        }
+
+        return new Intl.DateTimeFormat("en-IN", {
+
+            timeZone: "Asia/Kolkata",
+            day: "2-digit",
+            month: "short",
+            year: "numeric",
+            hour: "2-digit",
+            minute: "2-digit",
+            second: "2-digit",
+            hour12: true
+
+        }).format(date);
+
+    } catch (error) {
+
+        return safeValue(value);
+
+    }
+
+}
+
+
+// ==========================================
+// CATEGORY CLASS
+// ==========================================
+
+function getCategoryClass(category) {
+
+    const classes = {
+
+        USER_APPLICATION: "category-user",
+        SYSTEM_PROCESS: "category-system",
+        COMMAND_LINE_TOOL: "category-command",
+        BACKGROUND_PROCESS: "category-background",
+        UNKNOWN_PROCESS: "category-unknown"
+
+    };
+
+    return classes[category] || "category-unknown";
+
+}
+
+
+// ==========================================
+// CATEGORY LABEL
+// ==========================================
+
+function getCategoryLabel(category) {
+
+    const labels = {
+
+        USER_APPLICATION: "User Application",
+        SYSTEM_PROCESS: "System Process",
+        COMMAND_LINE_TOOL: "Command-line Tool",
+        BACKGROUND_PROCESS: "Background Process",
+        UNKNOWN_PROCESS: "Unknown"
+
+    };
+
+    return labels[category] || safeValue(category);
+
+}
+
+
+// ==========================================
+// CREATE TABLE CELL
+// ==========================================
+
+function createCell(value) {
+
+    const cell = document.createElement("td");
+
+    cell.textContent = safeValue(value);
+
+    return cell;
+
+}
+
+
+// ==========================================
+// CREATE DETAIL ITEM
+// ==========================================
+
+function createDetailItem(label, value, extraClass = "") {
+
+    const wrapper = document.createElement("div");
+
+    wrapper.className = "detail-item";
+
+    const title = document.createElement("span");
+
+    title.className = "detail-label";
+    title.textContent = label;
+
+    const content = document.createElement("span");
+
+    content.className = "detail-value " + extraClass;
+    content.textContent = safeValue(value);
+
+    wrapper.appendChild(title);
+    wrapper.appendChild(content);
+
+    return wrapper;
+
+}
+
+
+// ==========================================
+// TOGGLE DETAILS
+// ==========================================
+
+function toggleDetails(id) {
+
+    const row = document.getElementById(id);
+
+    if (row) {
+        row.classList.toggle("show");
+    }
+
+}
+
+
+// ==========================================
+// SELECT ALL
+// ==========================================
+
+function toggleAllProcesses(checkbox) {
+
+    document.querySelectorAll(".process-checkbox")
+        .forEach(item => {
+
+            item.checked = checkbox.checked;
+
+        });
+
+    updateSelectedCount();
+
+}
+
+
+// ==========================================
+// UPDATE SELECTED COUNT
+// ==========================================
+
+function updateSelectedCount() {
+
+    const selected = getSelectedProcessIds();
+
+    document.getElementById("selectedCount").textContent =
+        selected.length;
+
+    const allCheckboxes = document.querySelectorAll(".process-checkbox");
+
+    const selectAll = document.getElementById("selectAllProcesses");
+
+    if (allCheckboxes.length === 0) {
+
+        selectAll.checked = false;
+        selectAll.indeterminate = false;
+
+        return;
+
+    }
+
+    const checkedCount = document.querySelectorAll(
+        ".process-checkbox:checked"
+    ).length;
+
+    selectAll.checked = checkedCount === allCheckboxes.length;
+
+    selectAll.indeterminate =
+        checkedCount > 0 && checkedCount < allCheckboxes.length;
+
+}
+
+
+// ==========================================
+// GET SELECTED IDS
+// ==========================================
+
+function getSelectedProcessIds() {
+
+    return Array.from(
+
+        document.querySelectorAll(".process-checkbox:checked")
+
+    ).map(item => item.value);
+
+}
+
+
+// ==========================================
+// GET CURRENT FILTERS
+// ==========================================
+
+function getCurrentProcessFilters() {
+
+    return {
+
+        search: document
+            .getElementById("processSearchFilter")
+            .value.trim(),
+
+        computer: document
+            .getElementById("processComputerFilter")
+            .value,
+
+        category: document
+            .getElementById("processCategoryFilter")
+            .value,
+
+        action: document
+            .getElementById("processActionFilter")
+            .value
+
+    };
+
+}
+
+
+// ==========================================
+// BUILD PROCESS TABLE
+// ==========================================
+
+function createProcessRows(logs) {
+
+    const table = document.getElementById("processTable");
+
+    table.innerHTML = "";
+
+    if (!logs || logs.length === 0) {
+
+        table.innerHTML = `
+            <tr>
+                <td colspan="10" class="empty-state">
+                    No process events found.
+                </td>
+            </tr>
+        `;
+
+        updateSelectedCount();
+
+        return;
+
+    }
+
+
+    logs.forEach((log, index) => {
+
+        const row = document.createElement("tr");
+
+
+        // CHECKBOX
+
+        const checkboxCell = document.createElement("td");
+
+        const checkbox = document.createElement("input");
+
+        checkbox.type = "checkbox";
+        checkbox.className = "process-checkbox";
+        checkbox.value = log.id || "";
+
+        checkbox.addEventListener("change", updateSelectedCount);
+
+        checkboxCell.appendChild(checkbox);
+
+        row.appendChild(checkboxCell);
+
+
+        // COMPUTER
+
+        row.appendChild(createCell(log.pc_name));
+
+
+        // PROCESS NAME
+
+        const processCell = document.createElement("td");
+
+        const processName = document.createElement("div");
+
+        processName.className = "process-name";
+        processName.textContent = safeValue(log.process_name);
+
+        const applicationName = document.createElement("div");
+
+        applicationName.className = "application-name";
+        applicationName.textContent = safeValue(log.app_name);
+
+        processCell.appendChild(processName);
+        processCell.appendChild(applicationName);
+
+        row.appendChild(processCell);
+
+
+        // CATEGORY
+
+        const categoryCell = document.createElement("td");
+
+        const categoryBadge = document.createElement("span");
+
+        categoryBadge.className =
+            "category-badge " + getCategoryClass(log.process_type);
+
+        categoryBadge.textContent =
+            getCategoryLabel(log.process_type);
+
+        categoryCell.appendChild(categoryBadge);
+
+        row.appendChild(categoryCell);
+
+
+        // PID
+
+        row.appendChild(createCell(log.pid));
+
+
+        // PARENT PID
+
+        row.appendChild(createCell(log.parent_pid));
+
+
+        // USER
+
+        row.appendChild(createCell(log.user));
+
+
+        // ACTION
+
+        const actionCell = document.createElement("td");
+
+        const actionBadge = document.createElement("span");
+
+        actionBadge.className = "action-badge";
+
+        if (log.action === "OPENED") {
+
+            actionBadge.classList.add("action-opened");
+
+        } else {
+
+            actionBadge.classList.add("action-closed");
+
+        }
+
+        actionBadge.textContent = safeValue(log.action);
+
+        actionCell.appendChild(actionBadge);
+
+        row.appendChild(actionCell);
+
+
+        // TIME
+
+        row.appendChild(
+            createCell(formatIndianTime(log.timestamp || log.time))
+        );
+
+
+        // DETAILS BUTTON
+
+        const detailsCell = document.createElement("td");
+
+        const detailsButton = document.createElement("button");
+
+        const detailId = "process-details-" + index;
+
+        detailsButton.className = "details-button";
+        detailsButton.textContent = "View Details";
+
+        detailsButton.onclick = function() {
+            toggleDetails(detailId);
+        };
+
+        detailsCell.appendChild(detailsButton);
+
+        row.appendChild(detailsCell);
+
+
+        table.appendChild(row);
+
+
+        // EXPANDED DETAILS
+
+        const detailsRow = document.createElement("tr");
+
+        detailsRow.className = "details-row";
+        detailsRow.id = detailId;
+
+        const detailsCellContainer = document.createElement("td");
+
+        detailsCellContainer.colSpan = 10;
+
+        const detailsContent = document.createElement("div");
+
+        detailsContent.className = "details-content";
+
+
+        detailsContent.appendChild(
+            createDetailItem("Process Name", log.process_name)
+        );
+
+        detailsContent.appendChild(
+            createDetailItem("Application", log.app_name)
+        );
+
+        detailsContent.appendChild(
+            createDetailItem("Process ID", log.pid)
+        );
+
+        detailsContent.appendChild(
+            createDetailItem("Parent Process ID", log.parent_pid)
+        );
+
+        detailsContent.appendChild(
+            createDetailItem("Parent Process", log.parent_process)
+        );
+
+        detailsContent.appendChild(
+            createDetailItem("User", log.user)
+        );
+
+        detailsContent.appendChild(
+            createDetailItem("Computer", log.pc_name)
+        );
+
+        detailsContent.appendChild(
+            createDetailItem("IP Address", log.ip_address)
+        );
+
+        detailsContent.appendChild(
+            createDetailItem("Executable Path", log.path)
+        );
+
+        detailsContent.appendChild(
+            createDetailItem("Command Line", log.cmdline)
+        );
+
+        detailsContent.appendChild(
+            createDetailItem("SHA256 Hash", log.sha256, "hash-value")
+        );
+
+        detailsContent.appendChild(
+            createDetailItem(
+                "Process Start Time",
+                formatIndianTime(log.start_time)
+            )
+        );
+
+        detailsContent.appendChild(
+            createDetailItem(
+                "Event Time",
+                formatIndianTime(log.timestamp || log.time)
+            )
+        );
+
+
+        detailsCellContainer.appendChild(detailsContent);
+
+        detailsRow.appendChild(detailsCellContainer);
+
+        table.appendChild(detailsRow);
+
+    });
+
+    updateSelectedCount();
+
+}
+
+
+// ==========================================
+// UPDATE COMPUTER FILTER
+// ==========================================
+
+function updateComputerFilter(logs) {
+
+    const select = document.getElementById("processComputerFilter");
+
+    const selectedValue = select.value;
+
+    const computers = [
+
+        ...new Set(
+
+            (logs || [])
+                .map(log => log.pc_name)
+                .filter(Boolean)
+
+        )
+
+    ].sort();
+
+    select.innerHTML = '<option value="">All Computers</option>';
+
+    computers.forEach(computer => {
+
+        const option = document.createElement("option");
+
+        option.value = computer;
+        option.textContent = computer;
+
+        select.appendChild(option);
+
+    });
+
+    if (computers.includes(selectedValue)) {
+
+        select.value = selectedValue;
+
+    }
+
+}
+
+
+// ==========================================
+// LOAD PROCESS DATA
+// ==========================================
+
+async function loadProcessData() {
+
+    if (isLoadingProcesses || isDeletingProcesses) {
+        return;
+    }
+
+    isLoadingProcesses = true;
+
+    const table = document.getElementById("processTable");
+
+    const refreshButton = document.getElementById("refreshButton");
+
+    refreshButton.disabled = true;
+
+
+    const filters = getCurrentProcessFilters();
+
+    const params = new URLSearchParams({
+
+        limit: "200"
+
+    });
+
+    Object.entries(filters).forEach(([key, value]) => {
+
+        if (value) {
+            params.append(key, value);
+        }
+
+    });
+
+
+    try {
+
+        const [logsResponse, summaryResponse] = await Promise.all([
+
+            fetch("/api/processes/?" + params.toString()),
+
+            fetch("/api/processes/summary")
+
+        ]);
+
+
+        if (!logsResponse.ok || !summaryResponse.ok) {
+
+            throw new Error("Server returned an unsuccessful response");
+
+        }
+
+
+        const logsResult = await logsResponse.json();
+
+        const summaryResult = await summaryResponse.json();
+
+
+        if (!logsResult.success || !summaryResult.success) {
+
+            throw new Error("Unable to retrieve process data");
+
+        }
+
+
+        const summary = summaryResult.summary || {};
+
+
+        document.getElementById("totalProcesses").textContent =
+            summary.total ?? 0;
+
+        document.getElementById("openedProcesses").textContent =
+            summary.opened ?? 0;
+
+        document.getElementById("closedProcesses").textContent =
+            summary.closed ?? 0;
+
+
+        createProcessRows(logsResult.data || []);
+
+        updateComputerFilter(logsResult.data || []);
+
+
+        document.getElementById("resultCount").textContent =
+
+            "Showing " + (logsResult.count || 0) +
+            " process events (maximum 200 displayed).";
+
+
+        document.getElementById("processLastUpdated").textContent =
+
+            "Last updated: " +
+
+            new Intl.DateTimeFormat("en-IN", {
+
+                timeZone: "Asia/Kolkata",
+
+                hour: "2-digit",
+                minute: "2-digit",
+                second: "2-digit",
+
+                hour12: true
+
+            }).format(new Date()) + " IST";
+
+
+    } catch (error) {
+
+        console.error("Process Monitoring Error:", error);
+
+        table.innerHTML = `
+
+            <tr>
+                <td colspan="10" class="empty-state">
+                    Unable to load process events. Check the server.
+                </td>
+            </tr>
+
+        `;
+
+    } finally {
+
+        isLoadingProcesses = false;
+
+        refreshButton.disabled = false;
+
+    }
+
+}
+
+
+// ==========================================
+// CLEAR FILTERS
+// ==========================================
+
+function clearFilters() {
+
+    document.getElementById("processSearchFilter").value = "";
+
+    document.getElementById("processComputerFilter").value = "";
+
+    document.getElementById("processCategoryFilter").value = "";
+
+    document.getElementById("processActionFilter").value = "";
+
+    document.getElementById("selectAllProcesses").checked = false;
+
+    loadProcessData();
+
+}
+
+
+// ==========================================
+// PREVIEW DELETION
+// ==========================================
+
+async function previewDeletion(payload) {
+
+    const response = await fetch(
+
+        "/api/processes/delete/preview",
+
+        {
+
+            method: "POST",
+
+            headers: {
+                "Content-Type": "application/json"
+            },
+
+            body: JSON.stringify(payload)
+
+        }
+
+    );
+
+    const result = await response.json();
+
+    if (!response.ok || !result.success) {
+
+        throw new Error(result.error || "Preview failed.");
+
+    }
+
+    return result.matching_records;
+
+}
+
+
+// ==========================================
+// DELETE SELECTED RECORDS
+// ==========================================
+
+async function deleteSelectedRecords() {
+
+    if (isDeletingProcesses) return;
+
+    const ids = getSelectedProcessIds();
+
+    if (ids.length === 0) {
+
+        alert("Please select at least one process record.");
+
+        return;
+
+    }
+
+    isDeletingProcesses = true;
+
+    try {
+
+        const payload = {
+
+            mode: "selected",
+
+            ids: ids
+
+        };
+
+
+        // PREVIEW
+
+        const count = await previewDeletion(payload);
+
+        if (count === 0) {
+
+            alert("No matching records found.");
+
+            return;
+
+        }
+
+
+        // CONFIRMATION
+
+        const confirmed = confirm(
+
+            "DELETE SELECTED PROCESS RECORDS?\n\n" +
+
+            "Selected records: " + count + "\n\n" +
+
+            "Only process_logs records will be affected.\n\n" +
+
+            "This action cannot be undone.\n\n" +
+
+            "Continue?"
+
+        );
+
+        if (!confirmed) return;
+
+
+        // DELETE
+
+        const response = await fetch(
+
+            "/api/processes/delete",
+
+            {
+
+                method: "POST",
+
+                headers: {
+                    "Content-Type": "application/json"
+                },
+
+                body: JSON.stringify(payload)
+
+            }
+
+        );
+
+
+        const result = await response.json();
+
+        if (!response.ok || !result.success) {
+
+            throw new Error(result.error || "Deletion failed.");
+
+        }
+
+
+        alert(
+
+            result.deleted_count +
+            " process records deleted successfully."
+
+        );
+
+
+        document.getElementById("selectAllProcesses").checked = false;
+
+        await loadProcessData();
+
+
+    } catch (error) {
+
+        console.error("Delete Error:", error);
+
+        alert("Unable to delete records: " + error.message);
+
+    } finally {
+
+        isDeletingProcesses = false;
+
+    }
+
+}
+
+
+// ==========================================
+// DELETE FILTERED RECORDS
+// ==========================================
+
+async function deleteFilteredRecords() {
+
+    if (isDeletingProcesses) return;
+
+    const filters = getCurrentProcessFilters();
+
+    const hasFilter = Object.values(filters)
+        .some(value => value !== "");
+
+    if (!hasFilter) {
+
+        alert(
+
+            "Please select at least one filter before deleting.\n\n" +
+
+            "For example, choose User Applications or System Processes."
+
+        );
+
+        return;
+
+    }
+
+    isDeletingProcesses = true;
+
+    try {
+
+        const payload = {
+
+            mode: "filtered",
+
+            filters: filters
+
+        };
+
+
+        // PREVIEW
+
+        const count = await previewDeletion(payload);
+
+        if (count === 0) {
+
+            alert("No records match the selected filters.");
+
+            return;
+
+        }
+
+
+        // CONFIRMATION
+
+        const confirmed = confirm(
+
+            "DELETE FILTERED PROCESS RECORDS?\n\n" +
+
+            "Matching records: " + count + "\n\n" +
+
+            "Computer: " + (filters.computer || "All") + "\n" +
+
+            "Category: " + (filters.category || "All") + "\n" +
+
+            "Action: " + (filters.action || "All") + "\n" +
+
+            "Search: " + (filters.search || "None") + "\n\n" +
+
+            "Only matching documents in process_logs will be deleted.\n\n" +
+
+            "This operation cannot be undone.\n\n" +
+
+            "Continue?"
+
+        );
+
+        if (!confirmed) return;
+
+
+        // DELETE
+
+        const response = await fetch(
+
+            "/api/processes/delete",
+
+            {
+
+                method: "POST",
+
+                headers: {
+                    "Content-Type": "application/json"
+                },
+
+                body: JSON.stringify(payload)
+
+            }
+
+        );
+
+
+        const result = await response.json();
+
+        if (!response.ok || !result.success) {
+
+            throw new Error(result.error || "Deletion failed.");
+
+        }
+
+
+        alert(
+
+            result.deleted_count +
+            " matching process records deleted successfully."
+
+        );
+
+
+        document.getElementById("selectAllProcesses").checked = false;
+
+        await loadProcessData();
+
+
+    } catch (error) {
+
+        console.error("Filtered Delete Error:", error);
+
+        alert("Unable to delete records: " + error.message);
+
+    } finally {
+
+        isDeletingProcesses = false;
+
+    }
+
+}
+
+
+// ==========================================
+// SEARCH WITH ENTER
+// ==========================================
+
+document.getElementById("processSearchFilter")
+
+    .addEventListener("keydown", function(event) {
+
+        if (event.key === "Enter") {
+
+            loadProcessData();
+
+        }
+
+    });
+
+
+// ==========================================
+// INITIAL LOAD
+// ==========================================
+
+loadProcessData();
+
+
+// AUTO REFRESH EVERY 10 SECONDS
+
+setInterval(function() {
+
+    loadProcessData();
+
+}, 10000);
+
+
+// ==========================================
+// SOCKET.IO REAL-TIME UPDATES
+// ==========================================
+
+if (typeof io !== "undefined") {
+
+    const socket = io();
+
+    socket.on("process_update", function() {
+
+        loadProcessData();
+
+    });
+
+    socket.on("connect", function() {
+
+        console.log("SentinelX process monitoring connected.");
+
+    });
+
+    socket.on("disconnect", function() {
+
+        console.log("Process monitoring connection interrupted.");
+
+    });
+
+}
+
+</script>
+
+</body>
+</html>

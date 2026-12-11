@@ -1,0 +1,6 @@
+{
+    "password_salt": "f41ac52f3a8a1af60ab3a6018fb3d072d53f4d144a85c66b263ecdc4afcbb614",
+    "password_hash": "edf511cccc282dd00551e8496e620e2da6d51d3cbe762b2673402f81dbdee2a8",
+    "recovery_salt": "c8797560943306c8761cafea2ca835b6067769bfc84caeb2c46004ec72a0a82c",
+    "recovery_hash": "81640a85e7bcffb795293ca33380bc66663adeebfe1eb5a5bb130cb7964920df"
+}

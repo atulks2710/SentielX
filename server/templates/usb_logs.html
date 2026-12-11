@@ -1,0 +1,1297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>USB Monitoring | SentinelX</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+
+    <style>
+        .sidebar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 250px;
+            height: 100vh;
+            background: #0f172a;
+            border-right: 1px solid #263449;
+            padding: 25px 15px;
+            box-sizing: border-box;
+            overflow-y: auto;
+            z-index: 100;
+        }
+
+        .sidebar h2 {
+            color: #38bdf8;
+            font-size: 25px;
+            margin: 0 0 5px;
+        }
+
+        .sidebar p {
+            color: #94a3b8;
+            margin-bottom: 30px;
+            font-size: 13px;
+        }
+
+        .sidebar nav {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .sidebar nav a {
+            display: block;
+            padding: 13px 15px;
+            border-radius: 10px;
+            color: #94a3b8;
+            text-decoration: none;
+            font-size: 15px;
+            transition: 0.2s;
+        }
+
+        .sidebar nav a:hover,
+        .sidebar nav a.active {
+            background: #1e344c;
+            color: #38bdf8;
+        }
+
+        .main-content {
+            margin-left: 250px;
+            padding: 35px;
+            min-height: 100vh;
+            box-sizing: border-box;
+        }
+
+        .topbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 20px;
+            margin-bottom: 35px;
+        }
+
+        .topbar h1 {
+            font-size: 30px;
+            margin: 0 0 8px;
+            color: #f1f5f9;
+        }
+
+        .topbar p {
+            color: #94a3b8;
+            margin: 0;
+        }
+
+        .monitoring-badge {
+            background: rgba(34, 197, 94, 0.12);
+            color: #22c55e;
+            padding: 11px 18px;
+            border-radius: 25px;
+            font-size: 12px;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        .section-title {
+            color: #f1f5f9;
+            font-size: 19px;
+            margin-bottom: 18px;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 18px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: #151f32;
+            border: 1px solid #29384d;
+            border-radius: 16px;
+            padding: 22px;
+            min-width: 0;
+        }
+
+        .stat-card h3 {
+            color: #94a3b8;
+            font-size: 14px;
+            font-weight: 500;
+            margin: 0 0 14px;
+        }
+
+        .stat-card h2 {
+            color: #38bdf8;
+            font-size: 30px;
+            margin: 0;
+        }
+
+        .stat-card.authorized h2 {
+            color: #22c55e;
+        }
+
+        .stat-card.unauthorized h2 {
+            color: #ef4444;
+        }
+
+        .stat-card.unknown h2 {
+            color: #eab308;
+        }
+
+        .panel {
+            background: #151f32;
+            border: 1px solid #29384d;
+            border-radius: 16px;
+            padding: 25px;
+            margin-bottom: 25px;
+        }
+
+        .panel-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        .panel-header h2 {
+            color: #f1f5f9;
+            font-size: 20px;
+            margin: 0 0 7px;
+        }
+
+        .panel-header p {
+            color: #94a3b8;
+            font-size: 14px;
+            margin: 0;
+        }
+
+        .filter-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 22px;
+        }
+
+        .filter-container input,
+        .filter-container select {
+            background: #0f172a;
+            border: 1px solid #334155;
+            color: #e2e8f0;
+            padding: 11px 14px;
+            border-radius: 8px;
+            font-size: 14px;
+            outline: none;
+        }
+
+        .filter-container input {
+            min-width: 220px;
+        }
+
+        button {
+            background: #0284c7;
+            border: none;
+            color: white;
+            padding: 10px 15px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 600;
+            transition: 0.2s;
+        }
+
+        button:hover {
+            background: #0369a1;
+        }
+
+        button:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
+
+        .refresh-btn {
+            background: #1e344c;
+            color: #38bdf8;
+        }
+
+        .refresh-btn:hover {
+            background: #294563;
+        }
+
+        .approve-btn {
+            background: #15803d;
+        }
+
+        .approve-btn:hover {
+            background: #166534;
+        }
+
+        .revoke-btn {
+            background: #b91c1c;
+        }
+
+        .revoke-btn:hover {
+            background: #991b1b;
+        }
+
+        .restore-btn {
+            background: #0369a1;
+        }
+
+        .table-container {
+            width: 100%;
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 850px;
+        }
+
+        thead {
+            background: #111c2e;
+        }
+
+        th {
+            color: #94a3b8;
+            text-align: left;
+            padding: 15px;
+            font-size: 13px;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        td {
+            color: #cbd5e1;
+            padding: 16px 15px;
+            border-bottom: 1px solid #29384d;
+            font-size: 13px;
+            white-space: nowrap;
+        }
+
+        tbody tr:hover {
+            background: rgba(56, 189, 248, 0.04);
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 6px 11px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 700;
+        }
+
+        .status-authorized {
+            background: rgba(34, 197, 94, 0.15);
+            color: #22c55e;
+        }
+
+        .status-unauthorized {
+            background: rgba(239, 68, 68, 0.15);
+            color: #ef4444;
+        }
+
+        .status-unknown {
+            background: rgba(234, 179, 8, 0.15);
+            color: #eab308;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 35px !important;
+            color: #94a3b8;
+        }
+
+        .last-updated {
+            color: #64748b;
+            font-size: 12px;
+            text-align: right;
+        }
+
+        .notice {
+            color: #94a3b8;
+            font-size: 12px;
+            margin-top: 15px;
+            line-height: 1.6;
+        }
+
+        #toast {
+            position: fixed;
+            bottom: 25px;
+            right: 25px;
+            padding: 14px 20px;
+            background: #166534;
+            color: white;
+            border-radius: 10px;
+            display: none;
+            z-index: 999;
+            max-width: 350px;
+            font-size: 14px;
+        }
+
+        #toast.error {
+            background: #991b1b;
+        }
+
+        @media (max-width: 1100px) {
+            .stats-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
+        @media (max-width: 850px) {
+            .sidebar {
+                width: 200px;
+            }
+
+            .main-content {
+                margin-left: 200px;
+                padding: 22px;
+            }
+        }
+
+        @media (max-width: 600px) {
+            .sidebar {
+                position: relative;
+                width: 100%;
+                height: auto;
+            }
+
+            .main-content {
+                margin-left: 0;
+                padding: 18px;
+            }
+
+            .topbar {
+                align-items: flex-start;
+                flex-direction: column;
+            }
+
+            .stats-grid {
+                gap: 10px;
+            }
+
+            .stat-card {
+                padding: 16px;
+            }
+
+            .panel {
+                padding: 16px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="sidebar">
+    <h2>SentinelX</h2>
+    <p>Security Operations</p>
+
+    <nav>
+        <a href="/">▦ &nbsp; Overview</a>
+        <a href="/agents">▣ &nbsp; Endpoints</a>
+        <a href="/usb" class="active">▤ &nbsp; USB Monitoring</a>
+        <a href="/files">▧ &nbsp; File Activity</a>
+        <a href="/processes">◇ &nbsp; Process Monitoring</a>
+        <a href="/system">▥ &nbsp; System Monitoring</a>
+        <a href="/alerts">⚠ &nbsp; Security Alerts</a>
+        <a href="/logs">☷ &nbsp; Log Management</a>
+    </nav>
+</div>
+
+
+<div class="main-content">
+
+    <div class="topbar">
+        <div>
+            <h1>USB Monitoring</h1>
+            <p>Monitor and manage USB devices connected to your endpoints.</p>
+        </div>
+
+        <span class="monitoring-badge">● &nbsp; LIVE MONITORING</span>
+    </div>
+
+
+    <!-- STATISTICS -->
+
+    <h3 class="section-title">USB Security Overview</h3>
+
+    <div class="stats-grid">
+
+        <div class="stat-card">
+            <h3>Total USB Events</h3>
+            <h2 id="totalUSB">0</h2>
+        </div>
+
+        <div class="stat-card authorized">
+            <h3>Authorized Events</h3>
+            <h2 id="authorizedUSB">0</h2>
+        </div>
+
+        <div class="stat-card unauthorized">
+            <h3>Unauthorized Events</h3>
+            <h2 id="unauthorizedUSB">0</h2>
+        </div>
+
+        <div class="stat-card unknown">
+            <h3>Unknown Events</h3>
+            <h2 id="unknownUSB">0</h2>
+        </div>
+
+    </div>
+
+
+    <!-- USB EVENT HISTORY -->
+
+    <div class="panel">
+
+        <div class="panel-header">
+            <div>
+                <h2>USB Event History</h2>
+                <p>Recently detected USB devices and their security status.</p>
+            </div>
+
+            <button class="refresh-btn" onclick="loadUSBData()">
+                ↻ Refresh
+            </button>
+        </div>
+
+        <div class="filter-container">
+
+            <input
+                type="text"
+                id="computerFilter"
+                placeholder="Search computer name">
+
+            <select id="statusFilter">
+                <option value="">All Status</option>
+                <option value="AUTHORIZED">Authorized</option>
+                <option value="UNAUTHORIZED">Unauthorized</option>
+                <option value="UNKNOWN">Unknown</option>
+            </select>
+
+            <button onclick="loadUSBData()">Apply Filters</button>
+
+        </div>
+
+        <div class="table-container">
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Computer</th>
+                        <th>Device Name</th>
+                        <th>VID</th>
+                        <th>PID</th>
+                        <th>Serial Number</th>
+                        <th>Status</th>
+                        <th>Event</th>
+                        <th>Time</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+
+                <tbody id="usbTable">
+                    <tr>
+                        <td colspan="9" class="empty-state">
+                            Loading USB events...
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+
+        </div>
+
+    </div>
+
+
+    <!-- AUTHORIZED DEVICES -->
+
+    <div class="panel">
+
+        <div class="panel-header">
+            <div>
+                <h2>Authorized USB Devices</h2>
+                <p>Devices currently present in the USB whitelist.</p>
+            </div>
+
+            <button class="refresh-btn" onclick="loadUSBData()">
+                ↻ Refresh
+            </button>
+        </div>
+
+        <div class="table-container">
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Device Name</th>
+                        <th>Model</th>
+                        <th>VID</th>
+                        <th>PID</th>
+                        <th>Serial Number</th>
+                        <th>Approved By</th>
+                        <th>Approved On</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+
+                <tbody id="approvedTable">
+                    <tr>
+                        <td colspan="8" class="empty-state">
+                            Loading authorized devices...
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+
+        </div>
+
+    </div>
+
+
+    <!-- REVOKED DEVICES -->
+
+    <div class="panel">
+
+        <div class="panel-header">
+            <div>
+                <h2>Revoked USB Devices</h2>
+                <p>Previously authorized devices whose authorization was revoked.</p>
+            </div>
+
+            <button class="refresh-btn" onclick="loadUSBData()">
+                ↻ Refresh
+            </button>
+        </div>
+
+        <div class="table-container">
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Device Name</th>
+                        <th>VID</th>
+                        <th>PID</th>
+                        <th>Serial Number</th>
+                        <th>Revoked By</th>
+                        <th>Revoked On</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+
+                <tbody id="revokedTable">
+                    <tr>
+                        <td colspan="7" class="empty-state">
+                            Loading revoked devices...
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+
+        </div>
+
+        <p class="notice">
+            Note: Revoking authorization changes the device's whitelist status.
+            It does not physically disconnect an already connected USB device.
+        </p>
+
+    </div>
+
+
+    <p class="last-updated" id="lastUpdated">
+        Waiting for data...
+    </p>
+
+</div>
+
+<div id="toast"></div>
+
+
+<script>
+
+let toastTimer;
+
+
+function showToast(message, isError = false) {
+
+    const toast = document.getElementById("toast");
+
+    toast.textContent = message;
+
+    toast.className = isError ? "error" : "";
+
+    toast.style.display = "block";
+
+    clearTimeout(toastTimer);
+
+    toastTimer = setTimeout(() => {
+        toast.style.display = "none";
+    }, 3500);
+}
+
+
+function addCell(row, value) {
+
+    const cell = document.createElement("td");
+
+    cell.textContent = value ?? "N/A";
+
+    row.appendChild(cell);
+
+    return cell;
+}
+
+
+function showEmpty(tableId, columns, message) {
+
+    const table = document.getElementById(tableId);
+
+    table.innerHTML = "";
+
+    const row = document.createElement("tr");
+
+    const cell = document.createElement("td");
+
+    cell.colSpan = columns;
+
+    cell.className = "empty-state";
+
+    cell.textContent = message;
+
+    row.appendChild(cell);
+
+    table.appendChild(row);
+}
+
+
+function addStatusBadge(cell, status) {
+
+    const badge = document.createElement("span");
+
+    const level = String(status || "UNKNOWN").toUpperCase();
+
+    badge.textContent = level;
+
+    badge.className =
+        "status-badge status-" + level.toLowerCase();
+
+    cell.appendChild(badge);
+}
+
+
+function addActionButton(cell, text, className, callback, disabled = false) {
+
+    const button = document.createElement("button");
+
+    button.textContent = text;
+
+    button.className = className;
+
+    button.disabled = disabled;
+
+    button.addEventListener("click", callback);
+
+    cell.appendChild(button);
+}
+
+
+// ==========================================
+// LOAD ALL USB DATA
+// ==========================================
+function formatIndianTime(value) {
+    if (!value) return "N/A";
+
+    const date = new Date(value);
+
+    if (isNaN(date.getTime())) return value;
+
+    return date.toLocaleString("en-IN", {
+        timeZone: "Asia/Kolkata",
+        day: "2-digit",
+        month: "short",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+        hour12: true
+    });
+}
+async function loadUSBData() {
+
+    try {
+
+        const computer =
+            document.getElementById("computerFilter").value.trim();
+
+        const status =
+            document.getElementById("statusFilter").value;
+
+        let logsURL = "/api/usb/?limit=200";
+
+        if (computer) {
+            logsURL += "&computer=" + encodeURIComponent(computer);
+        }
+
+        if (status) {
+            logsURL += "&status=" + encodeURIComponent(status);
+        }
+
+        const [
+            logsResponse,
+            summaryResponse,
+            approvedResponse,
+            revokedResponse
+        ] = await Promise.all([
+
+            fetch(logsURL),
+
+            fetch("/api/usb/summary"),
+
+            fetch("/api/usb/approved"),
+
+            fetch("/api/usb/revoked")
+
+        ]);
+
+        const [
+            logsResult,
+            summaryResult,
+            approvedResult,
+            revokedResult
+        ] = await Promise.all([
+
+            logsResponse.json(),
+
+            summaryResponse.json(),
+
+            approvedResponse.json(),
+
+            revokedResponse.json()
+
+        ]);
+
+        if (
+            !logsResponse.ok ||
+            !summaryResponse.ok ||
+            !approvedResponse.ok ||
+            !revokedResponse.ok ||
+            !logsResult.success ||
+            !summaryResult.success ||
+            !approvedResult.success ||
+            !revokedResult.success
+        ) {
+
+            throw new Error("Unable to retrieve USB information.");
+
+        }
+
+        renderSummary(summaryResult.summary);
+
+        renderUSBLogs(logsResult.data || []);
+
+        renderApprovedDevices(approvedResult.data || []);
+
+        renderRevokedDevices(revokedResult.data || []);
+
+        document.getElementById("lastUpdated").textContent =
+            "Last updated: " + new Date().toLocaleTimeString();
+
+    }
+
+    catch (error) {
+
+        console.error("USB Monitoring Error:", error);
+
+        showToast("Unable to load USB monitoring data.", true);
+
+    }
+
+}
+
+
+// ==========================================
+// RENDER STATISTICS
+// ==========================================
+
+function renderSummary(summary) {
+
+    document.getElementById("totalUSB").textContent =
+        summary.total ?? 0;
+
+    document.getElementById("authorizedUSB").textContent =
+        summary.authorized ?? 0;
+
+    document.getElementById("unauthorizedUSB").textContent =
+        summary.unauthorized ?? 0;
+
+    document.getElementById("unknownUSB").textContent =
+        summary.unknown ?? 0;
+
+}
+
+
+// ==========================================
+// RENDER USB EVENT HISTORY
+// ==========================================
+
+function renderUSBLogs(logs) {
+
+    const table = document.getElementById("usbTable");
+
+    table.innerHTML = "";
+
+    if (logs.length === 0) {
+
+        showEmpty(
+            "usbTable",
+            9,
+            "No USB events found."
+        );
+
+        return;
+
+    }
+
+    logs.forEach(log => {
+
+        const row = document.createElement("tr");
+
+        addCell(row, log.pc_name);
+
+        addCell(row, log.device_name);
+
+        addCell(row, log.vid);
+
+        addCell(row, log.pid);
+
+        addCell(row, log.serial);
+
+        const statusCell = document.createElement("td");
+
+        addStatusBadge(statusCell, log.status);
+
+        row.appendChild(statusCell);
+
+        addCell(row, log.event);
+
+        addCell(row, formatIndianTime(log.time));
+
+        const actionCell = document.createElement("td");
+
+        if (log.status === "UNAUTHORIZED") {
+
+            const identifiersAvailable =
+                Boolean(log.vid && log.pid && log.serial);
+
+            addActionButton(
+                actionCell,
+                "Authorize",
+                "approve-btn",
+                () => authorizeUSB(log),
+                !identifiersAvailable
+            );
+
+        }
+
+        else if (log.status === "AUTHORIZED") {
+
+            actionCell.textContent = "Authorized";
+
+        }
+
+        else {
+
+            actionCell.textContent = "Not eligible";
+
+        }
+
+        row.appendChild(actionCell);
+
+        table.appendChild(row);
+
+    });
+
+}
+
+
+// ==========================================
+// AUTHORIZE USB DEVICE
+// ==========================================
+
+async function authorizeUSB(device) {
+
+    if (!device.vid || !device.pid || !device.serial) {
+
+        showToast(
+            "Cannot authorize USB without VID, PID and serial number.",
+            true
+        );
+
+        return;
+
+    }
+
+    const approvedBy =
+        prompt("Enter administrator name:");
+
+    if (approvedBy === null) {
+        return;
+    }
+
+    if (!approvedBy.trim()) {
+
+        showToast("Administrator name is required.", true);
+
+        return;
+
+    }
+
+    const confirmed = confirm(
+        "Authorize this USB device?\n\n" +
+        "Device: " + (device.device_name || "Unknown") + "\n" +
+        "VID: " + device.vid + "\n" +
+        "PID: " + device.pid + "\n" +
+        "Serial: " + device.serial
+    );
+
+    if (!confirmed) {
+        return;
+    }
+
+    try {
+
+        const response = await fetch("/api/usb/approve", {
+
+            method: "POST",
+
+            headers: {
+                "Content-Type": "application/json"
+            },
+
+            body: JSON.stringify({
+
+                device_name: device.device_name,
+
+                model: device.model || "",
+
+                vid: device.vid,
+
+                pid: device.pid,
+
+                serial: device.serial,
+
+                approved_by: approvedBy.trim()
+
+            })
+
+        });
+
+        const result = await response.json();
+
+        if (!response.ok || !result.success) {
+
+            throw new Error(result.error || "USB authorization failed.");
+
+        }
+
+        showToast("USB device successfully authorized.");
+
+        await loadUSBData();
+
+    }
+
+    catch (error) {
+
+        showToast(error.message, true);
+
+    }
+
+}
+
+
+// ==========================================
+// RENDER AUTHORIZED DEVICES
+// ==========================================
+
+function renderApprovedDevices(devices) {
+
+    const table = document.getElementById("approvedTable");
+
+    table.innerHTML = "";
+
+    if (devices.length === 0) {
+
+        showEmpty(
+            "approvedTable",
+            8,
+            "No authorized USB devices."
+        );
+
+        return;
+
+    }
+
+    devices.forEach(device => {
+
+        const row = document.createElement("tr");
+
+        addCell(row, device.device_name);
+
+        addCell(row, device.model);
+
+        addCell(row, device.vid);
+
+        addCell(row, device.pid);
+
+        addCell(row, device.serial);
+
+        addCell(row, device.approved_by);
+
+        addCell(row, formatIndianTime(device.approved_on));
+
+        const actionCell = document.createElement("td");
+
+        addActionButton(
+            actionCell,
+            "Revoke",
+            "revoke-btn",
+            () => revokeUSB(device)
+        );
+
+        row.appendChild(actionCell);
+
+        table.appendChild(row);
+
+    });
+
+}
+
+
+// ==========================================
+// REVOKE USB AUTHORIZATION
+// ==========================================
+
+async function revokeUSB(device) {
+
+    const confirmed = confirm(
+        "Are you sure you want to revoke authorization?\n\n" +
+        "Device: " + device.device_name + "\n" +
+        "Serial: " + device.serial
+    );
+
+    if (!confirmed) {
+        return;
+    }
+
+    const revokedBy =
+        prompt("Enter administrator name:");
+
+    if (revokedBy === null) {
+        return;
+    }
+
+    if (!revokedBy.trim()) {
+
+        showToast("Administrator name is required.", true);
+
+        return;
+
+    }
+
+    try {
+
+        const response = await fetch("/api/usb/revoke", {
+
+            method: "POST",
+
+            headers: {
+                "Content-Type": "application/json"
+            },
+
+            body: JSON.stringify({
+
+                vid: device.vid,
+
+                pid: device.pid,
+
+                serial: device.serial,
+
+                revoked_by: revokedBy.trim()
+
+            })
+
+        });
+
+        const result = await response.json();
+
+        if (!response.ok || !result.success) {
+
+            throw new Error(result.error || "Unable to revoke USB.");
+
+        }
+
+        showToast("USB authorization revoked.");
+
+        await loadUSBData();
+
+    }
+
+    catch (error) {
+
+        showToast(error.message, true);
+
+    }
+
+}
+
+
+// ==========================================
+// RENDER REVOKED DEVICES
+// ==========================================
+
+function renderRevokedDevices(devices) {
+
+    const table = document.getElementById("revokedTable");
+
+    table.innerHTML = "";
+
+    if (devices.length === 0) {
+
+        showEmpty(
+            "revokedTable",
+            7,
+            "No revoked USB devices."
+        );
+
+        return;
+
+    }
+
+    devices.forEach(device => {
+
+        const row = document.createElement("tr");
+
+        addCell(row, device.device_name);
+
+        addCell(row, device.vid);
+
+        addCell(row, device.pid);
+
+        addCell(row, device.serial);
+
+        addCell(row, device.revoked_by);
+
+        addCell(row, formatIndianTime(device.revoked_on));
+
+        const actionCell = document.createElement("td");
+
+        addActionButton(
+            actionCell,
+            "Restore",
+            "restore-btn",
+            () => restoreUSB(device)
+        );
+
+        row.appendChild(actionCell);
+
+        table.appendChild(row);
+
+    });
+
+}
+
+
+// ==========================================
+// RESTORE USB AUTHORIZATION
+// ==========================================
+
+async function restoreUSB(device) {
+
+    const confirmed = confirm(
+        "Restore authorization for this USB device?\n\n" +
+        "Device: " + device.device_name + "\n" +
+        "Serial: " + device.serial
+    );
+
+    if (!confirmed) {
+        return;
+    }
+
+    const restoredBy =
+        prompt("Enter administrator name:");
+
+    if (restoredBy === null) {
+        return;
+    }
+
+    if (!restoredBy.trim()) {
+
+        showToast("Administrator name is required.", true);
+
+        return;
+
+    }
+
+    try {
+
+        const response = await fetch("/api/usb/restore", {
+
+            method: "POST",
+
+            headers: {
+                "Content-Type": "application/json"
+            },
+
+            body: JSON.stringify({
+
+                vid: device.vid,
+
+                pid: device.pid,
+
+                serial: device.serial,
+
+                restored_by: restoredBy.trim()
+
+            })
+
+        });
+
+        const result = await response.json();
+
+        if (!response.ok || !result.success) {
+
+            throw new Error(result.error || "Unable to restore USB.");
+
+        }
+
+        showToast("USB authorization restored.");
+
+        await loadUSBData();
+
+    }
+
+    catch (error) {
+
+        showToast(error.message, true);
+
+    }
+
+}
+
+
+// ==========================================
+// INITIALIZATION
+// ==========================================
+
+loadUSBData();
+
+setInterval(loadUSBData, 10000);
+
+</script>
+
+</body>
+</html>

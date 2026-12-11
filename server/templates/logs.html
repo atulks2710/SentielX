@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Log Management | SentinelX</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+
+    <style>
+        /* Sidebar layout fix */
+.sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 250px;
+    height: 100vh;
+    background: #0f172a;
+    padding: 25px 18px;
+    box-sizing: border-box;
+    border-right: 1px solid #263449;
+    z-index: 100;
+}
+
+.sidebar h2 {
+    color: #f1f5f9;
+    font-size: 25px;
+    margin: 8px 0 4px;
+}
+
+.sidebar p {
+    color: #94a3b8;
+    margin-bottom: 25px;
+    font-size: 13px;
+}
+
+.sidebar nav {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.sidebar nav a {
+    display: block;
+    width: 100%;
+    box-sizing: border-box;
+    padding: 12px 14px;
+    color: #94a3b8;
+    text-decoration: none;
+    border-radius: 8px;
+    font-size: 14px;
+    transition: 0.2s;
+}
+
+.sidebar nav a:hover,
+.sidebar nav a.active {
+    background: rgba(56, 189, 248, 0.12);
+    color: #38bdf8;
+}
+
+@media (max-width: 768px) {
+    .sidebar {
+        position: relative;
+        width: 100%;
+        height: auto;
+    }
+}
+        .main-content {
+            margin-left: 250px;
+            padding: 30px;
+            min-height: 100vh;
+        }
+
+        .topbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            gap: 20px;
+        }
+
+        .topbar h1 {
+            margin: 0 0 8px;
+            font-size: 27px;
+        }
+
+        .topbar p {
+            margin: 0;
+            color: #94a3b8;
+        }
+
+        .live-badge {
+            background: rgba(56, 189, 248, 0.12);
+            color: #38bdf8;
+            border: 1px solid rgba(56, 189, 248, 0.3);
+            padding: 9px 15px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 1px;
+            white-space: nowrap;
+        }
+
+        .panel {
+            background: #151f32;
+            border: 1px solid #263449;
+            border-radius: 14px;
+            padding: 24px;
+            margin-bottom: 22px;
+        }
+
+        .panel-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 22px;
+            gap: 15px;
+        }
+
+        .panel-header h2 {
+            margin: 0 0 7px;
+            font-size: 19px;
+        }
+
+        .panel-header p {
+            margin: 0;
+            color: #94a3b8;
+            font-size: 13px;
+        }
+
+        .panel-header button,
+        .filter-actions button {
+            background: #38bdf8;
+            color: #08111f;
+            border: none;
+            border-radius: 7px;
+            padding: 10px 17px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .panel-header button:hover,
+        .filter-actions button:hover {
+            background: #7dd3fc;
+        }
+
+        .filter-container {
+            display: grid;
+            grid-template-columns: repeat(5, minmax(130px, 1fr));
+            gap: 12px;
+            margin-bottom: 20px;
+            align-items: center;
+        }
+
+        .filter-container input,
+        .filter-container select {
+            width: 100%;
+            box-sizing: border-box;
+            background: #0b1526;
+            color: #e2e8f0;
+            border: 1px solid #334155;
+            border-radius: 7px;
+            padding: 11px 12px;
+            outline: none;
+            min-width: 0;
+        }
+
+        .filter-container input:focus,
+        .filter-container select:focus {
+            border-color: #38bdf8;
+        }
+
+        .filter-actions {
+            display: flex;
+            gap: 10px;
+            grid-column: 1 / -1;
+        }
+
+        .filter-actions .clear-btn {
+            background: #263449;
+            color: #cbd5e1;
+            border: 1px solid #475569;
+        }
+
+        .filter-actions .clear-btn:hover {
+            background: #334155;
+        }
+
+        .table-container {
+            width: 100%;
+            overflow-x: auto;
+            border: 1px solid #263449;
+            border-radius: 9px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 750px;
+        }
+
+        thead {
+            background: #0d192b;
+        }
+
+        th {
+            color: #94a3b8;
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            font-weight: 700;
+            text-align: left;
+            padding: 15px;
+            white-space: nowrap;
+        }
+
+        td {
+            padding: 15px;
+            border-top: 1px solid #263449;
+            color: #cbd5e1;
+            font-size: 13px;
+            vertical-align: top;
+        }
+
+        tbody tr:hover {
+            background: rgba(56, 189, 248, 0.04);
+        }
+
+        .category-badge {
+            display: inline-block;
+            padding: 5px 9px;
+            border-radius: 5px;
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            background: rgba(56, 189, 248, 0.12);
+            color: #38bdf8;
+        }
+
+        .event-text {
+            color: #e2e8f0;
+            font-weight: 600;
+        }
+
+        .log-details {
+            max-width: 350px;
+            overflow-wrap: anywhere;
+            color: #94a3b8;
+            line-height: 1.6;
+        }
+
+        .empty-message {
+            text-align: center;
+            padding: 35px;
+            color: #94a3b8;
+        }
+
+        .last-updated {
+            color: #64748b;
+            font-size: 12px;
+            margin-top: 15px;
+        }
+
+        @media (max-width: 1100px) {
+            .filter-container {
+                grid-template-columns: repeat(2, minmax(130px, 1fr));
+            }
+        }
+
+        @media (max-width: 768px) {
+            .main-content {
+                margin-left: 0;
+                padding: 20px;
+            }
+
+            .topbar {
+                align-items: flex-start;
+                flex-direction: column;
+            }
+
+            .filter-container {
+                grid-template-columns: 1fr;
+            }
+
+            .filter-actions {
+                flex-wrap: wrap;
+            }
+
+            .panel {
+                padding: 16px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="sidebar">
+    <h2>SentinelX</h2>
+    <p>Security Operations</p>
+
+    <nav>
+        <a href="/">Overview</a>
+        <a href="/agents">Endpoints</a>
+        <a href="/usb">USB Monitoring</a>
+        <a href="/files">File Activity</a>
+        <a href="/processes">Process Monitoring</a>
+        <a href="/system">System Monitoring</a>
+        <a href="/alerts">Security Alerts</a>
+        <a href="/logs" class="active">Log Management</a>
+    </nav>
+</div>
+
+<div class="main-content">
+
+    <div class="topbar">
+        <div>
+            <h1>Log Management</h1>
+            <p>Centralized event history from monitored endpoints.</p>
+        </div>
+
+        <span class="live-badge">CENTRALIZED LOGS</span>
+    </div>
+
+    <div class="panel">
+
+        <div class="panel-header">
+            <div>
+                <h2>Event Log Explorer</h2>
+                <p>Search, inspect and filter collected security events.</p>
+            </div>
+
+            <button onclick="loadLogs()">↻ Refresh</button>
+        </div>
+
+        <div class="filter-container">
+
+            <input
+                type="text"
+                id="computerFilter"
+                placeholder="Computer name">
+
+            <select id="categoryFilter">
+                <option value="">All Categories</option>
+                <option value="usb">USB Events</option>
+                <option value="files">File Events</option>
+                <option value="processes">Process Events</option>
+                <option value="system">System Events</option>
+                <option value="alerts">Security Alerts</option>
+            </select>
+
+            <input
+                type="text"
+                id="eventFilter"
+                placeholder="Event type">
+
+            <input
+                type="date"
+                id="startDate"
+                title="Start date">
+
+            <input
+                type="date"
+                id="endDate"
+                title="End date">
+
+            <div class="filter-actions">
+                <button onclick="loadLogs()">Search Logs</button>
+                <button class="clear-btn" onclick="clearFilters()">Clear Filters</button>
+            </div>
+
+        </div>
+
+        <div class="table-container">
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Category</th>
+                        <th>Computer</th>
+                        <th>Event</th>
+                        <th>Details</th>
+                        <th>Timestamp</th>
+                    </tr>
+                </thead>
+
+                <tbody id="logsTable">
+                    <tr>
+                        <td colspan="5" class="empty-message">
+                            Loading logs...
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+
+        </div>
+
+        <p class="last-updated" id="logsLastUpdated">
+            Waiting for data...
+        </p>
+
+    </div>
+
+</div>
+
+<script>
+
+async function loadLogs() {
+
+    const table = document.getElementById("logsTable");
+
+    const computer =
+        document.getElementById("computerFilter").value.trim();
+
+    const category =
+        document.getElementById("categoryFilter").value;
+
+    const event =
+        document.getElementById("eventFilter").value.trim();
+
+    const startDate =
+        document.getElementById("startDate").value;
+
+    const endDate =
+        document.getElementById("endDate").value;
+
+    const params = new URLSearchParams();
+
+    params.append("limit", "500");
+
+    if (computer) params.append("computer", computer);
+    if (event) params.append("event_type", event);
+    if (startDate) params.append("start_date", startDate);
+    if (endDate) params.append("end_date", endDate);
+
+    const categories = category
+        ? [category]
+        : ["usb", "files", "processes", "system", "alerts"];
+
+    try {
+
+        table.innerHTML = `
+            <tr>
+                <td colspan="5" class="empty-message">
+                    Searching logs...
+                </td>
+            </tr>
+        `;
+
+        const results = await Promise.all(
+            categories.map(async item => {
+
+                const response = await fetch(
+                    `/api/logs/${item}?${params.toString()}`
+                );
+
+                if (!response.ok) {
+                    throw new Error(`Failed to load ${item} logs`);
+                }
+
+                const result = await response.json();
+
+                if (!result.success) {
+                    throw new Error(result.error || "Log retrieval failed");
+                }
+
+                return {
+                    category: item,
+                    logs: result.data || []
+                };
+
+            })
+        );
+
+        const allLogs = [];
+
+        results.forEach(result => {
+
+            result.logs.forEach(log => {
+
+                allLogs.push({
+                    category: result.category,
+                    ...log
+                });
+
+            });
+
+        });
+
+        allLogs.sort((a, b) =>
+            String(b.time || "").localeCompare(String(a.time || ""))
+        );
+
+        table.innerHTML = "";
+
+        if (allLogs.length === 0) {
+
+            table.innerHTML = `
+                <tr>
+                    <td colspan="5" class="empty-message">
+                        No matching logs found.
+                    </td>
+                </tr>
+            `;
+
+        } else {
+
+            allLogs.forEach(log => {
+
+                const row = document.createElement("tr");
+
+                const details = [
+                    log.device_name,
+                    log.file_name || log.filename,
+                    log.file_path || log.path,
+                    log.process_name,
+                    log.description,
+                    log.message,
+                    log.severity,
+                    log.cpu_usage !== undefined
+                        ? `CPU: ${log.cpu_usage}%`
+                        : null,
+                    log.memory_usage !== undefined
+                        ? `Memory: ${log.memory_usage}%`
+                        : null
+                ].filter(value =>
+                    value !== undefined &&
+                    value !== null &&
+                    value !== ""
+                );
+
+                const values = [
+                    log.category.toUpperCase(),
+                    log.pc_name || "N/A",
+                    log.event || log.action || log.alert_type || "N/A",
+                    details.join(" | ") || "N/A",
+                    log.time || "N/A"
+                ];
+
+                values.forEach((value, index) => {
+
+                    const cell = document.createElement("td");
+
+                    if (index === 0) {
+
+                        const badge = document.createElement("span");
+                        badge.className = "category-badge";
+                        badge.textContent = value;
+                        cell.appendChild(badge);
+
+                    } else if (index === 2) {
+
+                        cell.className = "event-text";
+                        cell.textContent = value;
+
+                    } else if (index === 3) {
+
+                        cell.className = "log-details";
+                        cell.textContent = value;
+
+                    } else {
+
+                        cell.textContent = value;
+
+                    }
+
+                    row.appendChild(cell);
+
+                });
+
+                table.appendChild(row);
+
+            });
+
+        }
+
+        document.getElementById("logsLastUpdated").textContent =
+            `Showing ${allLogs.length} records. Last updated: ` +
+            new Date().toLocaleTimeString();
+
+    } catch (error) {
+
+        console.error("Log Management Error:", error);
+
+        table.innerHTML = `
+            <tr>
+                <td colspan="5" class="empty-message">
+                    Unable to retrieve logs. Check the server.
+                </td>
+            </tr>
+        `;
+
+        document.getElementById("logsLastUpdated").textContent =
+            "Failed to update logs.";
+
+    }
+
+}
+
+function clearFilters() {
+
+    document.getElementById("computerFilter").value = "";
+    document.getElementById("categoryFilter").value = "";
+    document.getElementById("eventFilter").value = "";
+    document.getElementById("startDate").value = "";
+    document.getElementById("endDate").value = "";
+
+    loadLogs();
+
+}
+
+loadLogs();
+
+</script>
+
+</body>
+</html>
